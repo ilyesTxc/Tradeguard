@@ -6,3 +6,4 @@ runs/*
 data/*.jsonl
 heldout/labels.jsonl
 .pytest_cache/
+AGENTS.local.md
