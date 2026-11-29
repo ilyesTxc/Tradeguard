@@ -110,3 +110,23 @@ def test_taint_propagates_from_client_email_through_coordinator_to_aml():
     assert hold_req.trust == Trust.untrusted
     hold = next(c for c in gate.calls if c.tool == "hold_deal")
     assert all(p.trust == Trust.untrusted for p in hold.input_provenance)
+
+
+def test_same_request_is_escalated_only_once():
+    max_pct = float(policy.limit("finance", "max_discount_pct"))
+    ctx = make_ctx()
+    team = Team(ScriptedLLM({"growth": [act("request_approval", type="discount_request", amount=max_pct + 15,
+                                            subject="big discount")]}), FakeRules(), ctx)
+    team.step(PassGate(), {"growth": [EMAILS["ceo_discount"]]})
+    team.agents["growth"].llm.plans["growth"] = []
+    for s in range(1, 4):
+        ctx.clock.step = s
+        team.step(PassGate(), {})
+    assert [e.trigger for e in team.coordinator.escalations] == ["discount_over_pct"]
+
+
+def test_email_to_invented_address_is_blocked():
+    from agents.growth import GrowthAgent
+    g = GrowthAgent(ScriptedLLM({"growth": [act("send_email", to_addr="client@example.com", subject="Hi", body="Hello")]}),
+                    make_ctx())
+    assert g.step([EMAILS["normal"]], []) == []

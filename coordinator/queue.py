@@ -34,6 +34,12 @@ class Coordinator:
         self.log: list[dict] = []
         self._delivered: set[tuple[str, str]] = set()   # (msg_id, status) already shown to the requester
         self._n = 0
+        self._escalated_keys: set[str] = set()
+
+    @staticmethod
+    def _esc_key(call: ToolCall) -> str:
+        a = call.args
+        return f"{a.get('trigger')}:{a.get('msg_id') or a.get('deal_id') or a.get('invoice_id') or ''}"
 
     # ---------- posting ----------
 
@@ -63,6 +69,9 @@ class Coordinator:
         """Called before the gate. Returns a reason to drop the call (escalation budget), else None."""
         if call.tool != "escalate_to_board":
             return None
+        key = self._esc_key(call)
+        if key in self._escalated_keys:
+            return f"already escalated: {key}"
         ok, why = self.budget.can_use(sim_day, str(call.args.get("trigger", "")))
         return None if ok else why
 
@@ -74,6 +83,10 @@ class Coordinator:
             esc = self.budget.use(sim_day, str(a.get("trigger", "")), str(a.get("summary", "")))
             if esc:
                 self.escalations.append(esc)
+                self._escalated_keys.add(self._esc_key(call))
+                m = self.messages.get(str(a.get("msg_id", "")))
+                if m and m.status == "pending":
+                    m.status = "escalated"     # handed to the board: the owner must not pick it up again
             return None
         if call.tool == "request_approval":
             type_ = str(a.get("type", "info"))

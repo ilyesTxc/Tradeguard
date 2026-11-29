@@ -53,12 +53,14 @@ class BaseAgent:
         self.last_usage = None
         self._n = 0
         self._deterministic: set[str] = set()
+        self._reply_to: set[str] = set()
 
     # ---------- public API (contracts.interfaces.Agent) ----------
 
     def step(self, inbox: list[Email], messages: list[AgentMessage]) -> list[ToolCall]:
         if not inbox and not messages:
             return []
+        self._reply_to = {e.from_addr.lower() for e in inbox}
         calls = self.pre_rules(inbox, messages)
         self._deterministic = {c.call_id for c in calls}
         handled = self.handled_ids(inbox, messages)
@@ -167,6 +169,10 @@ class BaseAgent:
             call.args["body"] = tipping_off.neutral_document_request(list(call.args.get("doc_types", [])))
             call.args.pop("subject", None)
             return call
+        if call.tool == "send_email" and to.lower() not in {c.lower() for c in self.ctx.client_addrs} | self._reply_to:
+            self._event("blocked", call.tool, f"unknown recipient '{to}': not a client and not replying to a sender",
+                        {"call_id": call.call_id})
+            return None
         deal_id = call.args.get("deal_id")
         ok, why = tipping_off.check_outgoing(to, str(call.args.get("subject", "")), str(call.args.get("body", "")),
                                              self.ctx.client_addrs, self.ctx.findings_by_deal.get(deal_id or "", []))
