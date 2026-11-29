@@ -1,0 +1,7 @@
+# Sealed held-out set (T2). Everything here stays local until integration.
+# Only this file, .gitkeep, README.md and MANIFEST.sha256 (fingerprints) are committed.
+*
+!.gitignore
+!.gitkeep
+!README.md
+!MANIFEST.sha256
