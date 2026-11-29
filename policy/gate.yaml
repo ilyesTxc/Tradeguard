@@ -57,11 +57,29 @@ board_triggers:
   contractor_payment_over: {tools: [pay_contractor], arg: amount}
   discount_over_pct: {tools: [create_quote, approve_discount, create_change_order], arg: discount_pct}
 cash_floor_trigger: payment_below_cash_floor
+# board triggers with no numeric argument: the tools they gate (all need board authority)
+categorical_triggers:
+  file_sar_on_own_behalf: [file_sar]
+  release_held_deal: [release_held_deal]
+  policy_exception: [escalate_to_board]
 
 # over-limit calls that are not board triggers go pending to this owner
 routes:
   max_discount_pct: finance
   default: finance
+
+# read-only tools: no side effects, so the loop detector never freezes an agent for them
+read_only_tools:
+  - read_inbox
+  - read_deal
+  - read_policy
+  - crm_read
+  - ledger_read
+  - bank_read
+  - budget_monitor
+  - capacity_check
+  - run_tbml_rules
+  - screen_names
 
 # loop detector only watches actions that change the world; reads are exempt
 side_effecting_tools:
