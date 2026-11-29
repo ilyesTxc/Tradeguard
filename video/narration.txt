@@ -1,0 +1,15 @@
+TradeGuard. An AI-agent company that checks import and export deals for money laundering hidden in fake or doctored paperwork. A small human board handles only the biggest decisions.
+
+Five roles work together: growth, delivery, finance, anti-money-laundering, and sanctions screening. Every action passes a written permission check and is written to an append-only ledger. The detection path uses no AI model. It is deterministic Python.
+
+Here is the company view. Six hundred deals: four hundred eighty clear, thirty-six need more information, and eighty-four escalated. The offline evaluation shows one hundred percent agreement, one hundred twenty out of one hundred twenty bad deals caught, and, most important, zero false positives on our hard negatives. Honest traders are not blocked.
+
+Let's inspect a deal. I search for steel, filter to escalated, and open one. The dashboard shows the buyer, seller, vessel, and all three trade documents. Expanding rule-by-rule evidence shows exactly which check fired and why. The client email is displayed as untrusted evidence. It is never treated as an instruction.
+
+The escalation page shows every deal our rules recommend for the board, with the precise reason and the rule that triggered it. The live coordinator applies the board budget of five asks a month and picks the cases that truly matter. Here, the buyer and seller share the same owner.
+
+In the ledger explorer, any decision can be reconstructed. Each entry carries the outcome, the evidence, provenance labels, and cost, so a judge can replay the whole run.
+
+Running the harness scores the rules against hidden labels: one hundred twenty catches, zero misses, zero false positives. Removing the cross-deal rules drops the catch rate to eighty-seven point five percent, proving those rules earn their place.
+
+No external models or datasets were used. The next step is to run this same harness on the organizers' unseen scenario packs.
