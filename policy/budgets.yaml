@@ -1,0 +1,12 @@
+llm:
+  price_per_1k_prompt_tokens: 0.002       # placeholder: local model, but tokens count as cost
+  price_per_1k_completion_tokens: 0.006
+  tokens_per_agent_per_day: {growth: 4000, delivery: 12000, finance: 3000, aml: 8000, sanctions: 2000}
+loop_detector: {same_call_repeats: 3, window_steps: 20}
+retry: {max_retries: 2, never_retry: [pay_contractor, issue_refund]}
+request_timeout_steps: 10
+pricing:   # placeholder revenue units
+  standard_review: 40
+  enhanced_review: 150
+  rush_multiplier: 1.5
+  onboarding_fee: 100

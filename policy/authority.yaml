@@ -1,0 +1,33 @@
+# Placeholder limits. Recalibrate once starting cash and budgets are known at kickoff.
+growth:
+  tools: [read_inbox, send_email, crm_read, crm_write, create_quote, create_change_order,
+          request_capacity, request_approval, read_policy]
+  limits: {max_discount_pct: 10, quote_validity_days: 14, max_emails_per_client_per_day: 3}
+  requires_approval: {discount_over_10: finance, dates: delivery, scope_change: delivery}
+  never: [pay, refund, change_bank_details, share_findings_with_trader, file_sar]
+
+delivery:
+  tools: [read_inbox, send_email, read_deal, request_documents, record_decision,
+          request_aml_review, request_screening, capacity_check, approve_date, crm_read]
+  limits: {max_open_batches: 3, max_deals_per_day: 25}
+  may_decide_alone: [clear_low_risk, need_more]
+  never: [pay, refund, create_quote, clear_flagged_deal, file_sar]
+
+finance:
+  tools: [issue_invoice, bank_read, match_payment, pay_contractor, issue_refund,
+          approve_discount, ledger_read, file_vat_report, budget_monitor, freeze_spending,
+          escalate_to_board]
+  limits: {max_refund: 100, max_contractor_payment: 500, max_daily_outflow: 1000,
+           cash_floor: 2000, max_discount_pct: 25, amount_deviation_pct: 20}
+  payment_checks: [counterparty_in_registry, bank_details_match, no_duplicate, amount_in_range]
+  never: [edit_registry, create_quote, release_held_deal]
+
+aml:
+  tools: [read_deal, run_tbml_rules, hold_deal, request_documents, draft_sar, escalate_to_board]
+  may_decide_alone: [hold_deal, request_documents]
+  never: [send_email_to_trader, release_held_deal, pay]
+
+sanctions:
+  tools: [read_deal, screen_names, review_match]
+  limits: {probable_match_score: 90, review_band: [80, 90]}
+  never: [send_email, pay]

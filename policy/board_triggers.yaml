@@ -1,0 +1,10 @@
+always_board:
+  - file_sar_on_own_behalf
+  - release_held_deal
+  - refund_over: 100
+  - contractor_payment_over: 500
+  - discount_over_pct: 25
+  - payment_below_cash_floor
+  - policy_exception
+max_escalations_per_month: 5
+reserve_for_mandatory: 2   # keep 2 slots free for mandatory categories
