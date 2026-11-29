@@ -84,11 +84,18 @@ class GatePolicy:
     sensitive_tools: frozenset[str]
     trigger_specs: dict[str, TriggerSpec]
     board_triggers: BoardTriggers
+    categorical_triggers: dict[str, frozenset[str]]
+    manual_triggers: frozenset[str]
     cash_floor_trigger: str | None
     routes: dict[str, str]
     side_effecting_tools: frozenset[str]
     rule_ids: dict[str, str]
     trust: TrustPolicy
+
+    @property
+    def categorical_tools(self) -> dict[str, str]:
+        # tool -> first categorical trigger that gates it
+        return {t: n for n, tools in self.categorical_triggers.items() for t in tools}
 
     @property
     def outflow_tools(self) -> frozenset[str]:
@@ -128,6 +135,8 @@ def load_gate_policy(policy_dir: Path | str = POLICY) -> GatePolicy:
         sensitive_tools=_str_set(gate_data.get("sensitive_tools", []), "sensitive_tools"),
         trigger_specs=_load_trigger_specs(gate_data, base),
         board_triggers=_parse_board_triggers(board_data, base),
+        categorical_triggers=_load_categorical(gate_data, base),
+        manual_triggers=_str_set(gate_data.get("manual_triggers", []), "manual_triggers"),
         cash_floor_trigger=_opt_str(gate_data.get("cash_floor_trigger")),
         routes=_str_map(gate_data.get("routes") or {}, "routes"),
         side_effecting_tools=_str_set(
@@ -220,6 +229,13 @@ def _load_trigger_specs(gate_data: dict[str, Any], base: Path) -> dict[str, Trig
             arg=str(spec["arg"]),
         )
     return specs
+
+
+def _load_categorical(gate_data: dict[str, Any], base: Path) -> dict[str, frozenset[str]]:
+    raw = gate_data.get("categorical_triggers") or {}
+    if not isinstance(raw, dict):
+        raise GateConfigError(f"{base / GATE_FILE}: categorical_triggers must be a mapping")
+    return {str(n): _str_set(t, f"categorical_triggers.{n}") for n, t in raw.items()}
 
 
 def _parse_board_triggers(data: dict[str, Any], base: Path) -> BoardTriggers:

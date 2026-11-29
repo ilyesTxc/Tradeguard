@@ -61,7 +61,8 @@ cash_floor_trigger: payment_below_cash_floor
 categorical_triggers:
   file_sar_on_own_behalf: [file_sar]
   release_held_deal: [release_held_deal]
-  policy_exception: [escalate_to_board]
+# triggers with no tool: only the coordinator or a human raises them, the gate never sees them
+manual_triggers: [policy_exception]
 
 # over-limit calls that are not board triggers go pending to this owner
 routes:

@@ -74,8 +74,10 @@ def test_every_board_trigger_maps_to_tool_and_arg() -> None:
     known_tools = {t for a in policy.agents.values() for t in a.tools} | set(policy.sensitive_tools)
     specs = gate.get("board_triggers") or {}
     categorical = gate.get("categorical_triggers") or {}
+    manual = set(gate.get("manual_triggers") or [])
+    assert not manual & set(specs) and not manual & set(categorical)
     for name in policy.board_triggers.names:
-        if name == gate.get("cash_floor_trigger"):
+        if name == gate.get("cash_floor_trigger") or name in manual:
             continue
         if name in specs:
             spec = specs[name]
@@ -86,6 +88,8 @@ def test_every_board_trigger_maps_to_tool_and_arg() -> None:
             assert categorical.get(name), f"trigger {name!r} has no tool mapping in gate.yaml"
             assert set(categorical[name]) <= known_tools, name
     # no stale mappings pointing at triggers that no longer exist
+    assert manual <= policy.board_triggers.names
+    assert policy.manual_triggers == frozenset(manual)
     for name in list(specs) + list(categorical):
         assert name in policy.board_triggers.names, f"gate.yaml maps unknown trigger {name!r}"
     # every limited tool's limit key exists for some agent

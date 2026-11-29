@@ -495,6 +495,19 @@ class Gate:
         else:
             detail["cash_floor"] = "skipped"
 
+        trigger_name = policy.categorical_tools.get(call.tool)
+        if trigger_name is None:
+            detail["categorical_trigger"] = "not_applicable"
+        elif run_more():
+            detail["board_trigger"] = trigger_name
+            add(
+                "categorical_trigger", GateDecision.escalated,
+                f"{call.tool} always needs the board (trigger {trigger_name})",
+                policy.rule_ids["limits"],
+            )
+        else:
+            detail["categorical_trigger"] = "skipped"
+
         if failures:
             first = failures[0]
             return CheckOutcome(
