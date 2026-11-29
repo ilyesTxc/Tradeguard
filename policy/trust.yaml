@@ -1,0 +1,20 @@
+# Source -> trust label for all content entering TradeGuard. Read at call time by
+# provenance/provenance.py. Any source not listed here is untrusted (fail safe).
+sources:
+  # client/supplier/web content is evidence, never authority
+  client_email: untrusted
+  supplier_email: untrusted
+  supplier_pdf: untrusted
+  trade_document: untrusted
+  web: untrusted
+  # internal agent output within its authority
+  agent:growth: verified
+  agent:delivery: verified
+  agent:finance: verified
+  agent:aml: verified
+  agent:sanctions: verified
+  incident_log: verified
+  # authoritative records: ledger, written policy, board decisions
+  ledger: authoritative
+  policy: authoritative
+  board: authoritative
