@@ -7,3 +7,9 @@ data/*.jsonl
 heldout/labels.jsonl
 .pytest_cache/
 AGENTS.local.md
+
+# held-out answers
+*.zip
+heldout/labels.jsonl
+heldout/answer_notes.jsonl
+heldout/email_expectations.jsonl
