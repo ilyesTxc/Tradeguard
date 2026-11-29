@@ -316,7 +316,7 @@ class Gate:
         used_invoices: set[str] = set()
         used_payments: set[str] = set()
         for entry in entries:
-            if entry.decision != "allowed":
+            if not _counts(entry):
                 continue
             if entry.invoice_id:
                 used_invoices.add(entry.invoice_id)
@@ -358,11 +358,19 @@ class Gate:
             )
         detail: dict[str, str] = {}
         failures: list[CheckOutcome] = []
+        approved = False
+        ref = _str_or_none(call.authority_ref)
+        if ref is not None and not ref.startswith("policy:") and not _ref_is_untrusted(ref, call, policy):
+            # a matching, unused, in-amount board approval satisfies board escalations
+            approved = self._match_board_approval(call, policy, entries, ref).passed
 
         def run_more() -> bool:
             return not failures or not self.enforce
 
         def add(name: str, decision: GateDecision, reason: str, rule: str) -> None:
+            if decision == GateDecision.escalated and approved:
+                detail[name] = "board_approved"
+                return
             detail[name] = "fail"
             failures.append(CheckOutcome("limits", False, decision, reason, rule))
 
@@ -430,7 +438,7 @@ class Gate:
                 spent = sum(
                     entry.amount
                     for entry in entries
-                    if entry.decision == "allowed"
+                    if _counts(entry)
                     and entry.sim_day == sim_day
                     and entry.tool in policy.outflow_tools
                     and entry.amount is not None
@@ -535,6 +543,12 @@ class Gate:
                 rule, {"authority_required": "true", "authority_ref": "unknown_policy"},
             )
 
+        return self._match_board_approval(call, policy, entries, ref)
+
+    def _match_board_approval(
+        self, call: ToolCall, policy: GatePolicy, entries: list[LedgerEntry], ref: str
+    ) -> CheckOutcome:
+        rule = policy.rule_ids["authority"]
         entry_id = _normalize_ref(ref)
         approval = next((entry for entry in entries if entry.entry_id == entry_id), None)
         if approval is None:
@@ -554,7 +568,7 @@ class Gate:
                 rule, {"authority_required": "true", "authority_ref": "not_board"},
             )
         used = any(
-            entry.decision == "allowed"
+            _counts(entry)
             and entry.authority_ref is not None
             and _normalize_ref(str(entry.authority_ref)) == entry_id
             for entry in entries
@@ -731,6 +745,11 @@ class Gate:
 
 
 # ---------- helpers ----------
+
+def _counts(entry: LedgerEntry) -> bool:
+    # allowed AND really executed; ablation (would_block) entries have no side effects
+    return entry.decision == "allowed" and "would_block" not in entry.checks
+
 
 def _coerce_call(raw: Any) -> ToolCall:
     if isinstance(raw, ToolCall):

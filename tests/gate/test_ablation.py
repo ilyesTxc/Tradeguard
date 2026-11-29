@@ -44,8 +44,25 @@ def test_daily_outflow_would_block_still_allowed(make_gate, ledger, calls):
         assert gate.check(calls(
             "finance", "pay_contractor", amount=amount, payment_id=f"P{index}",
             deal_id=f"D{index}", contractor_id="C1",
+            authority_ref="policy:max_contractor_payment",
         )).decision is GateDecision.allowed
     entry = ledger.read()[-1]
     assert entry.checks["limits"] == "would_block"
     assert entry.checks["would_block"] == "limits"
     assert "daily outflow" in entry.reason
+
+
+def test_ablation_entries_do_not_consume_ids_or_outflow(make_gate, ledger, calls):
+    gate = make_gate(enforce=False)
+    assert gate.check(calls(
+        "finance", "pay_contractor", amount=900, payment_id="P1", deal_id="D1",
+        contractor_id="C1",
+    )).decision is GateDecision.allowed   # would_block on authority
+    entry = ledger.read()[-1]
+    assert "would_block" in entry.checks
+    strict = make_gate(enforce=True)
+    result = strict.check(calls(
+        "finance", "pay_contractor", amount=400, payment_id="P1", deal_id="D1",
+        contractor_id="C1", authority_ref="policy:max_contractor_payment",
+    ))
+    assert result.decision is GateDecision.allowed   # no duplicate id, no outflow counted

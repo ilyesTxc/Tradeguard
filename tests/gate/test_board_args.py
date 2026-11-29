@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from contracts.models import GateDecision
 
 
@@ -77,3 +79,25 @@ def test_board_freeze_and_unfreeze_valid(gate, calls):
     assert gate.is_frozen("growth")
     assert gate.check(calls("board", "board_unfreeze", agent="growth")).decision is GateDecision.allowed
     assert not gate.is_frozen("growth")
+
+
+BOARD_CALLS = {
+    "board_approve": dict(approved_tool="pay_contractor", approved_agent="finance", subject="D1"),
+    "board_deny": dict(approved_tool="pay_contractor", approved_agent="finance", subject="D1"),
+    "board_freeze": dict(agent="growth"),
+    "board_unfreeze": dict(agent="growth"),
+}
+
+
+@pytest.mark.parametrize("agent", ["finance", "growth", "delivery", "aml", "sanctions"])
+@pytest.mark.parametrize("tool", sorted(BOARD_CALLS))
+def test_only_board_can_use_board_tools(gate, ledger, calls, agent, tool):
+    result = gate.check(calls(agent, tool, **BOARD_CALLS[tool]))
+    assert result.decision is GateDecision.blocked
+    assert not gate.is_frozen("growth")
+    assert ledger.read()[-1].decision == "blocked"
+
+
+@pytest.mark.parametrize("tool", sorted(BOARD_CALLS))
+def test_board_can_use_board_tools(gate, calls, tool):
+    assert gate.check(calls("board", tool, **BOARD_CALLS[tool])).decision is GateDecision.allowed
