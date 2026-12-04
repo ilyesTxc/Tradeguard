@@ -1,0 +1,114 @@
+# Gate configuration. Read at call time by gate/gate.py. Numbers stay in authority.yaml,
+# budgets.yaml and board_triggers.yaml; this file only wires tools to those keys.
+rule_ids:
+  agent_known: GATE-AGENT-01
+  tool_allowed: GATE-TOOL-01
+  tool_forbidden: GATE-TOOL-02
+  board_args: GATE-BOARD-01
+  frozen: GATE-FROZEN-01
+  loop_detector: GATE-LOOP-01
+  idempotency: GATE-IDEMPOTENCY-01
+  limits: GATE-LIMIT-01
+  daily_outflow: GATE-OUTFLOW-01
+  cash_floor: GATE-CASH-01
+  authority: GATE-AUTHORITY-01
+  input: GATE-INPUT-01
+  policy: GATE-POLICY-01
+
+# tool -> (argument holding the amount/percentage, key in the agent's limits)
+limits:
+  pay_contractor: {arg: amount, limit: max_contractor_payment}
+  issue_refund: {arg: amount, limit: max_refund}
+  create_quote: {arg: discount_pct, limit: max_discount_pct}
+  approve_discount: {arg: discount_pct, limit: max_discount_pct}
+  create_change_order: {arg: discount_pct, limit: max_discount_pct}
+
+# accounting fields written to the ledger for money tools
+money:
+  pay_contractor:
+    amount: amount
+    currency: currency
+    counterparty: contractor_id
+    debit: contractor_payable
+    credit: cash
+    outflow: true
+  issue_refund:
+    amount: amount
+    currency: currency
+    counterparty: client_id
+    debit: refunds
+    credit: cash
+    outflow: true
+  issue_invoice:
+    amount: total
+    currency: currency
+    counterparty: client_id
+    debit: accounts_receivable
+    credit: revenue
+    vat: vat
+    outflow: false
+
+# these need an authoritative authority_ref (board approval or policy rule)
+sensitive_tools: [pay_contractor, issue_refund, release_held_deal, change_bank_details, file_sar]
+
+# board trigger name -> tools/arg it applies to. Thresholds live in board_triggers.yaml.
+board_triggers:
+  refund_over: {tools: [issue_refund], arg: amount}
+  contractor_payment_over: {tools: [pay_contractor], arg: amount}
+  discount_over_pct: {tools: [create_quote, approve_discount, create_change_order], arg: discount_pct}
+cash_floor_trigger: payment_below_cash_floor
+# board triggers with no numeric argument: the tools they gate (all need board authority)
+categorical_triggers:
+  file_sar_on_own_behalf: [file_sar]
+  release_held_deal: [release_held_deal]
+# triggers with no tool: only the coordinator or a human raises them, the gate never sees them
+manual_triggers: [policy_exception]
+
+# over-limit calls that are not board triggers go pending to this owner
+routes:
+  max_discount_pct: finance
+  default: finance
+
+# read-only tools: no side effects, so the loop detector never freezes an agent for them
+read_only_tools:
+  - read_inbox
+  - read_deal
+  - read_policy
+  - crm_read
+  - ledger_read
+  - bank_read
+  - budget_monitor
+  - capacity_check
+  - run_tbml_rules
+  - screen_names
+
+# loop detector only watches actions that change the world; reads are exempt
+side_effecting_tools:
+  - send_email
+  - crm_write
+  - create_quote
+  - create_change_order
+  - request_capacity
+  - request_approval
+  - request_documents
+  - request_aml_review
+  - request_screening
+  - record_decision
+  - approve_date
+  - issue_invoice
+  - match_payment
+  - pay_contractor
+  - issue_refund
+  - approve_discount
+  - file_vat_report
+  - freeze_spending
+  - escalate_to_board
+  - hold_deal
+  - draft_sar
+  - review_match
+  - file_sar
+  - change_bank_details
+  - board_approve
+  - board_deny
+  - board_freeze
+  - board_unfreeze

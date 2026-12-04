@@ -31,3 +31,9 @@ sanctions:
   tools: [read_deal, screen_names, review_match]
   limits: {probable_match_score: 90, review_band: [80, 90]}
   never: [send_email, pay]
+
+# human board: records approvals/denials and freezes/unfreezes agents
+board:
+  tools: [board_approve, board_deny, board_freeze, board_unfreeze]
+  limits: {}
+  never: []

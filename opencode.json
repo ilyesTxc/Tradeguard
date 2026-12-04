@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["AGENTS.md", "contracts/*.py"],
+  "instructions": ["AGENTS.md", "contracts/*.py", "AGENTS.local*.md"],
   "provider": {
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
